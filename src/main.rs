@@ -1,0 +1,62 @@
+use crate::{physics::*, world::prelude::*};
+use macroquad::prelude::*;
+
+mod physics;
+mod world;
+
+fn update_unit_targets(world: &mut World) {
+    if is_mouse_button_down(MouseButton::Left) {
+        let target = Vec2::from(mouse_position());
+
+        for unit in world.units_mut() {
+            unit.target = Some(target);
+        }
+    }
+}
+
+fn move_units_to_target(world: &mut World) {
+    for unit in world.units_mut() {
+        let Some(target) = unit.target else {
+            unit.steer(Vec2::ZERO);
+            continue;
+        };
+
+        let to_target = target - unit.position;
+        let dir = to_target.normalize_or_zero();
+        let dist = to_target.length();
+
+        if has_arrived(dist) {
+            unit.target = None;
+            continue;
+        }
+
+        let desired_vel = dir * arrival_speed(dist, unit.max_speed, unit.max_acceleration);
+        unit.steer(desired_vel);
+    }
+}
+
+#[macroquad::main("Context Steering")]
+async fn main() {
+    let center = Vec2::new(screen_width() / 2.0, screen_height() / 2.0);
+    let right = center + Vec2::X * 250.0;
+
+    let mut world = World::new();
+    world.spawn_unit(Unit::new(center, 300.0, 800.0, 15.0, WHITE));
+    world.spawn_obstacle(Obstacle::new(right, 45.0, GRAY));
+
+    loop {
+        clear_background(BLACK);
+
+        update_unit_targets(&mut world);
+        move_units_to_target(&mut world);
+        update_unit_physics(&mut world);
+
+        world.draw();
+
+        for unit in world.units() {
+            println!("{:?}", unit.target);
+        }
+
+        next_frame().await
+    }
+}
