@@ -1,8 +1,19 @@
 use crate::{physics::*, world::prelude::*};
 use macroquad::prelude::*;
+use std::f32::consts::TAU;
 
 mod physics;
 mod world;
+
+const COMPASS_SLOTS: usize = 8;
+
+/** Builds an array of normalized 2D vectors evenly spaced around a circle. */
+fn build_compass() -> [Vec2; COMPASS_SLOTS] {
+    std::array::from_fn(|i| {
+        let angle = (i as f32) * TAU / (COMPASS_SLOTS as f32);
+        Vec2::new(angle.cos(), angle.sin())
+    })
+}
 
 fn update_unit_targets(world: &mut World) {
     if is_mouse_button_down(MouseButton::Left) {
@@ -44,6 +55,8 @@ async fn main() {
     world.spawn_unit(Unit::new(center, 300.0, 800.0, 15.0, WHITE));
     world.spawn_obstacle(Obstacle::new(right, 45.0, GRAY));
 
+    let compass = build_compass();
+
     loop {
         clear_background(BLACK);
 
@@ -52,10 +65,6 @@ async fn main() {
         update_unit_physics(&mut world);
 
         world.draw();
-
-        for unit in world.units() {
-            println!("{:?}", unit.target);
-        }
 
         next_frame().await
     }
