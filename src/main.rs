@@ -109,8 +109,8 @@ async fn main() {
     let right = center + Vec2::X * 250.0;
 
     let mut world = World::new();
-    world.spawn_unit(Unit::new(center, 300.0, 800.0, 15.0, WHITE));
-    world.spawn_obstacle(Obstacle::new(right, 45.0, GRAY));
+    world.spawn_unit(center, 300.0, 800.0, 15.0, WHITE);
+    world.spawn_obstacle(right, 45.0, GRAY);
 
     let compass = build_compass();
 

@@ -1,4 +1,5 @@
 use crate::world::prelude::*;
+use macroquad::prelude::*;
 
 pub mod obstacle;
 pub mod prelude;
@@ -8,6 +9,7 @@ pub mod unit;
 pub struct World {
     units: Vec<Unit>,
     obstacles: Vec<Obstacle>,
+    next_entity_id: usize,
 }
 
 impl World {
@@ -15,12 +17,22 @@ impl World {
         Self::default()
     }
 
-    pub fn spawn_unit(&mut self, u: Unit) {
-        self.units.push(u);
+    pub fn spawn_unit(&mut self, pos: Vec2, max_speed: f32, max_accel: f32, rad: f32, col: Color) {
+        self.units.push(Unit::new(
+            self.next_entity_id,
+            pos,
+            max_speed,
+            max_accel,
+            rad,
+            col,
+        ));
+        self.next_entity_id += 1;
     }
 
-    pub fn spawn_obstacle(&mut self, o: Obstacle) {
-        self.obstacles.push(o);
+    pub fn spawn_obstacle(&mut self, pos: Vec2, rad: f32, col: Color) {
+        self.obstacles
+            .push(Obstacle::new(self.next_entity_id, pos, rad, col));
+        self.next_entity_id += 1;
     }
 
     pub fn units(&self) -> &[Unit] {

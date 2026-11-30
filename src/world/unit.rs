@@ -2,6 +2,7 @@ use crate::physics::steering;
 use macroquad::prelude::*;
 
 pub struct Unit {
+    pub id: usize,
     pub position: Vec2,
     pub velocity: Vec2,
     pub acceleration: Vec2,
@@ -14,6 +15,7 @@ pub struct Unit {
 
 impl Unit {
     pub fn new(
+        id: usize,
         position: Vec2,
         max_speed: f32,
         max_acceleration: f32,
@@ -21,6 +23,7 @@ impl Unit {
         color: Color,
     ) -> Self {
         Self {
+            id,
             position,
             velocity: Vec2::ZERO,
             acceleration: Vec2::ZERO,
