@@ -1,4 +1,7 @@
-use crate::physics::steering;
+use crate::{
+    physics::steering,
+    world::traits::{Body, Hazard},
+};
 use macroquad::prelude::*;
 
 pub struct Unit {
@@ -11,6 +14,7 @@ pub struct Unit {
     pub target: Option<Vec2>,
     pub radius: f32,
     pub color: Color,
+    danger_weight: f32,
 }
 
 impl Unit {
@@ -32,6 +36,7 @@ impl Unit {
             target: None,
             radius,
             color,
+            danger_weight: 0.4,
         }
     }
 
@@ -46,5 +51,21 @@ impl Unit {
 
     pub fn draw(&self) {
         draw_circle(self.position.x, self.position.y, self.radius, self.color);
+    }
+}
+
+impl Body for Unit {
+    fn position(&self) -> Vec2 {
+        self.position
+    }
+
+    fn radius(&self) -> f32 {
+        self.radius
+    }
+}
+
+impl Hazard for Unit {
+    fn danger_weight(&self) -> f32 {
+        self.danger_weight
     }
 }

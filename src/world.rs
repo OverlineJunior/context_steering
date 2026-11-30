@@ -1,6 +1,7 @@
 use crate::world::prelude::*;
 use macroquad::prelude::*;
 
+pub mod traits;
 pub mod obstacle;
 pub mod prelude;
 pub mod unit;
