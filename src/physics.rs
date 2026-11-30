@@ -3,6 +3,17 @@ use macroquad::prelude::*;
 
 const ARRIVAL_RADIUS: f32 = 4.0;
 
+pub fn ray_hits_circle(ray_origin: Vec2, ray_dir: Vec2, circle_pos: Vec2, radius: f32) -> bool {
+    let to_center = circle_pos - ray_origin;
+    let proj = to_center.dot(ray_dir);
+    if proj <= 0.0 {
+        return false;
+    }
+
+    let perp_sq = to_center.length_squared() - proj * proj;
+    perp_sq < radius * radius
+}
+
 /** Returns the acceleration needed to achieve `desired_vel` based on `current_vel`. */
 pub fn steering(current_vel: Vec2, desired_vel: Vec2, max_accel: f32, time_to_target: f32) -> Vec2 {
     if time_to_target <= f32::EPSILON {
