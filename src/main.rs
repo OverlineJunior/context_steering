@@ -7,6 +7,8 @@ mod world;
 
 const COMPASS_SLOTS: usize = 8;
 const MOMENTUM_BIAS: f32 = 0.15;
+const LOOKAHEAD: f32 = 200.0;
+const AVOID_MARGIN: f32 = 5.0;
 
 /**
  * Builds an array of normalized 2D vectors evenly spaced around a circle.
@@ -65,6 +67,52 @@ fn fill_interest(
     }
 
     interest
+}
+
+/**
+ * Stamps danger scores onto `danger` for each compass slot whose ray hits a
+ * hazard within `lookahead`, keeping the maximum threat per slot.
+ *
+ * Each hazard is inflated to `unit.radius + hazard.radius() + AVOID_MARGIN`
+ * and scored by `proximity * hazard.danger_weight()`, where `proximity` ramps
+ * from `0.0` at the edge of `lookahead` to `1.0` when touching.
+ *
+ * Example (obstacle directly East at `dist = 100`, `combined_r = 65`,
+ * `lookahead = 200`, `danger_weight = 1.0`):
+ *
+ * ```rs
+ *         N:0.00
+ *   NW:0.00   NE:0.00
+ * W:0.00    +    E:0.83
+ *   SW:0.00   SE:0.00
+ *         S:0.00
+ * ```
+ */
+fn fill_danger<H: Body + Hazard>(
+    danger: &mut [f32; COMPASS_SLOTS],
+    unit: &Unit,
+    hazards: &[H],
+    lookahead: f32,
+    compass: &[Vec2; COMPASS_SLOTS],
+) {
+    for hazard in hazards {
+        let combined_r = unit.radius + hazard.radius() + AVOID_MARGIN;
+        let max_range = lookahead + combined_r;
+        let dist = unit.position.distance(hazard.position());
+        if dist > max_range {
+            continue;
+        }
+
+        let clearance = (dist - combined_r).max(0.0);
+        let proximity = (1.0 - clearance / lookahead).clamp(0.0, 1.0);
+        let threat = proximity * hazard.danger_weight();
+
+        for (i, &dir) in compass.iter().enumerate() {
+            if ray_hits_circle(unit.position, dir, hazard.position(), combined_r) {
+                danger[i] = danger[i].max(threat);
+            }
+        }
+    }
 }
 
 fn update_unit_targets(world: &mut World) {
