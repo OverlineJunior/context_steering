@@ -1,11 +1,13 @@
 use crate::{
     ctx_steering::{COMPASS_SLOTS, build_compass, fill_danger, fill_interest, resolve_direction},
+    debug::SteeringDebug,
     physics::*,
     world::prelude::*,
 };
 use macroquad::prelude::*;
 
 mod ctx_steering;
+mod debug;
 mod physics;
 mod world;
 
@@ -19,7 +21,11 @@ fn update_unit_targets(world: &mut World) {
     }
 }
 
-fn move_units_to_target(world: &mut World, compass: &[Vec2; COMPASS_SLOTS]) {
+fn move_units_to_target(
+    world: &mut World,
+    compass: &[Vec2; COMPASS_SLOTS],
+    debug: &mut SteeringDebug,
+) {
     for unit in &mut world.units {
         let Some(target) = unit.target else {
             unit.steer(Vec2::ZERO);
@@ -35,6 +41,7 @@ fn move_units_to_target(world: &mut World, compass: &[Vec2; COMPASS_SLOTS]) {
         let mut danger = [0.0_f32; COMPASS_SLOTS];
         fill_danger(&mut danger, unit, &world.obstacles, 200.0, compass);
         let steer_dir = resolve_direction(&interest, &danger, compass);
+        debug.record(unit, interest, danger, steer_dir);
 
         let desired_vel =
             steer_dir * arrival_speed(to_target_dist, unit.max_speed, unit.max_acceleration);
@@ -52,40 +59,19 @@ async fn main() {
     world.spawn_obstacle(right, 45.0, GRAY);
 
     let compass = build_compass();
+    let mut debug = SteeringDebug::new();
 
     loop {
         clear_background(BLACK);
 
+        debug.update();
         update_unit_targets(&mut world);
-        move_units_to_target(&mut world, &compass);
+        move_units_to_target(&mut world, &compass, &mut debug);
         update_unit_physics(&mut world);
 
         world.draw();
+        debug.draw(&world, &compass);
 
         next_frame().await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn print_compass_8(v: &[f32; 8]) {
-        println!("        N:{:.2}", v[6]);
-        println!("  NW:{:.2}   NE:{:.2}", v[5], v[7]);
-        println!("W:{:.2}    +    E:{:.2}", v[4], v[0]);
-        println!("  SW:{:.2}   SE:{:.2}", v[3], v[1]);
-        println!("        S:{:.2}", v[2]);
-    }
-
-    #[test]
-    fn test() {
-        let compass = build_compass();
-
-        let heading_dir = Vec2::new(0.0, -1.0);
-        let to_target_dir = Vec2::new(1.0, 0.0);
-
-        let interest = fill_interest(heading_dir, to_target_dir, 0.0, &compass);
-        print_compass_8(&interest);
     }
 }

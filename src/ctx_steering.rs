@@ -2,7 +2,7 @@ use crate::{physics::*, world::prelude::*};
 use macroquad::prelude::*;
 use std::f32::consts::TAU;
 
-pub const COMPASS_SLOTS: usize = 8;
+pub const COMPASS_SLOTS: usize = 16;
 const MOMENTUM_BIAS: f32 = 0.15;
 const AVOID_MARGIN: f32 = 5.0;
 const DANGER_TOLERANCE: f32 = 0.05;
