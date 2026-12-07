@@ -3,15 +3,27 @@ use macroquad::prelude::*;
 
 const ARRIVAL_RADIUS: f32 = 4.0;
 
-pub fn ray_hits_circle(ray_origin: Vec2, ray_dir: Vec2, circle_pos: Vec2, radius: f32) -> bool {
+/** Returns the hit distance if there's a hit, else returns `None`. */
+pub fn ray_hits_circle(
+    ray_origin: Vec2,
+    ray_dir: Vec2,
+    circle_pos: Vec2,
+    radius: f32,
+) -> Option<f32> {
     let to_center = circle_pos - ray_origin;
     let proj = to_center.dot(ray_dir);
     if proj <= 0.0 {
-        return false;
+        return None;
     }
 
+    let r_sq = radius * radius;
     let perp_sq = to_center.length_squared() - proj * proj;
-    perp_sq < radius * radius
+    if perp_sq >= r_sq {
+        return None;
+    }
+
+    let half_chord = (r_sq - perp_sq).sqrt();
+    Some((proj - half_chord).max(0.0))
 }
 
 /** Returns the acceleration needed to achieve `desired_vel` based on `current_vel`. */

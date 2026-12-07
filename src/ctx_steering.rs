@@ -94,20 +94,25 @@ pub fn fill_danger<H: Body + Hazard>(
 ) {
     for hazard in hazards {
         let combined_r = unit.radius + hazard.radius() + AVOID_MARGIN;
-        let max_range = lookahead + combined_r;
-        let dist = unit.position.distance(hazard.position());
-        if dist > max_range {
+
+        // Fast no-danger check before testing all compass rays.
+        if unit.position.distance(hazard.position()) > lookahead + combined_r {
             continue;
         }
 
-        let clearance = (dist - combined_r).max(0.0);
-        let proximity = (1.0 - clearance / lookahead).clamp(0.0, 1.0);
-        let threat = proximity * hazard.danger_weight();
-
         for (i, &dir) in compass.iter().enumerate() {
-            if ray_hits_circle(unit.position, dir, hazard.position(), combined_r) {
-                danger[i] = danger[i].max(threat);
+            let Some(hit_dist) = ray_hits_circle(unit.position, dir, hazard.position(), combined_r)
+            else {
+                continue;
+            };
+
+            if hit_dist > lookahead {
+                continue;
             }
+
+            let proximity = (1.0 - hit_dist / lookahead).clamp(0.0, 1.0);
+            let threat = proximity * hazard.danger_weight();
+            danger[i] = danger[i].max(threat);
         }
     }
 }

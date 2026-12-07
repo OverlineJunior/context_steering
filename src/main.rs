@@ -39,7 +39,8 @@ fn move_units_to_target(
 
         let interest = fill_interest(heading_dir, to_target_dir, 1.0, compass);
         let mut danger = [0.0_f32; COMPASS_SLOTS];
-        fill_danger(&mut danger, unit, &world.obstacles, 200.0, compass);
+        let lookahead = 120.0_f32.min(to_target_dist);
+        fill_danger(&mut danger, unit, &world.obstacles, lookahead, compass);
         let steer_dir = resolve_direction(&interest, &danger, compass);
         debug.record(unit, interest, danger, steer_dir);
 
