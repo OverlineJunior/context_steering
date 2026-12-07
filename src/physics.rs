@@ -42,7 +42,7 @@ pub fn has_arrived(distance: f32) -> bool {
 pub fn update_unit_physics(world: &mut World) {
     let dt = get_frame_time();
 
-    for unit in world.units_mut() {
+    for unit in &mut world.units {
         unit.velocity += unit.acceleration * dt;
         unit.position += unit.velocity * dt;
         unit.acceleration = Vec2::ZERO;

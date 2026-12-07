@@ -1,15 +1,15 @@
 use crate::world::prelude::*;
 use macroquad::prelude::*;
 
-pub mod traits;
 pub mod obstacle;
 pub mod prelude;
+pub mod traits;
 pub mod unit;
 
 #[derive(Default)]
 pub struct World {
-    units: Vec<Unit>,
-    obstacles: Vec<Obstacle>,
+    pub units: Vec<Unit>,
+    pub obstacles: Vec<Obstacle>,
     next_entity_id: usize,
 }
 
@@ -34,18 +34,6 @@ impl World {
         self.obstacles
             .push(Obstacle::new(self.next_entity_id, pos, rad, col));
         self.next_entity_id += 1;
-    }
-
-    pub fn units(&self) -> &[Unit] {
-        &self.units
-    }
-
-    pub fn units_mut(&mut self) -> &mut [Unit] {
-        &mut self.units
-    }
-
-    pub fn obstacles(&self) -> &[Obstacle] {
-        &self.obstacles
     }
 
     pub fn draw(&self) {

@@ -4,8 +4,8 @@ use std::f32::consts::TAU;
 
 pub const COMPASS_SLOTS: usize = 8;
 const MOMENTUM_BIAS: f32 = 0.15;
-pub const LOOKAHEAD: f32 = 200.0;
 const AVOID_MARGIN: f32 = 5.0;
+const DANGER_TOLERANCE: f32 = 0.05;
 
 /**
  * Builds an array of normalized 2D vectors evenly spaced around a circle.
@@ -110,4 +110,48 @@ pub fn fill_danger<H: Body + Hazard>(
             }
         }
     }
+}
+
+pub fn resolve_direction(
+    interest: &[f32; COMPASS_SLOTS],
+    danger: &[f32; COMPASS_SLOTS],
+    compass: &[Vec2; COMPASS_SLOTS],
+) -> Vec2 {
+    let min_danger = danger.iter().copied().reduce(f32::min).unwrap_or(0.0);
+    let cutoff = min_danger + DANGER_TOLERANCE;
+
+    let masked_interest = std::array::from_fn::<_, COMPASS_SLOTS, _>(|i| {
+        if danger[i] > cutoff { 0.0 } else { interest[i] }
+    });
+
+    let (max_interest_idx, max_interest) = masked_interest
+        .iter()
+        .enumerate()
+        .max_by(|(_, a), (_, b)| a.total_cmp(b))
+        .unwrap();
+
+    // From here on it's just smoothing. If we didn't mind snapping to the
+    // compass' directions, we could return `compass[max_interest_idx]` directly.
+
+    let left = (max_interest_idx + COMPASS_SLOTS - 1) % COMPASS_SLOTS;
+    let right = (max_interest_idx + 1) % COMPASS_SLOTS;
+
+    let dl = masked_interest[max_interest_idx] - masked_interest[left];
+    let dr = masked_interest[max_interest_idx] - masked_interest[right];
+    let denom = 2.0 * (dl + dr);
+
+    let offset = if denom > f32::EPSILON {
+        (dl - dr) / denom
+    } else {
+        0.0
+    };
+
+    let neighbor = if offset >= 0.0 {
+        compass[right]
+    } else {
+        compass[left]
+    };
+    compass[max_interest_idx]
+        .lerp(neighbor, offset.abs())
+        .normalize_or_zero()
 }
